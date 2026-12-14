@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
+<description>
+<title-info>
+<genre>sf_fantasy</genre>
+<author>
+<first-name>Тестовий</first-name>
+<last-name>Автор</last-name>
+</author>
+<book-title>Тестова книга 1</book-title>
+<annotation>
+<p>Це перша тестова книга для перевірки функціоналу склеювання FB2.</p>
+</annotation>
+<lang>uk</lang>
+</title-info>
+<document-info>
+<author>
+<nickname>TestGenerator</nickname>
+</author>
+<date>2026-10-20</date>
+<id>test-book-1-uuid</id>
+<version>1.0</version>
+</document-info>
+</description>
+<body>
+<title>
+<p>Тестова книга 1</p>
+</title>
+<section>
+<title>
+<p>Розділ 1. Початок</p>
+</title>
+<p>Це перший абзац першої тестової книги. Тут перевіряється базова структура FB2.</p>
+<p>Другий абзац містить текст для перевірки кодування UTF-8: українські літери ґ, є, і, ї, й.</p>
+</section>
+<section>
+<title>
+<p>Розділ 2. Продовження</p>
+</title>
+<p>Тестовий текст для перевірки багатосекційної структури книги.</p>
+<p>Цей розділ містить <emphasis>виділений текст</emphasis> та <strong>жирний текст</strong>.</p>
+</section>
+</body>
+</FictionBook>
