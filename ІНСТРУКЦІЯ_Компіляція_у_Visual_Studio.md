@@ -119,25 +119,23 @@ dotnet test Fb2MergerPro.sln --filter Merge_ChaosCycle_WhenEnabled
 
 ## 📦 Створення виконуваного файлу (.exe)
 
-### Self-contained (рекомендовано)
+### Self-contained зі стисненням (рекомендовано, основний варіант)
 
-Самодостатній .exe **не потребує .NET Runtime** і працює на будь-якому Windows-комп'ютері,
-але важить ~111 МБ (містить увесь Runtime):
+Самодостатній .exe **не потребує .NET Runtime** і працює на будь-якому Windows-комп'ютері.
+Керовані збірки в single-file бандлі стискаються (`EnableCompressionInSingleFile=true`):
+заміряно **51 867 432 байт ≈ 49,5 МБ** замість 116 373 664 байт (≈111 МБ) без стиснення.
+Функціональність не змінюється; холодний старт трохи повільніший через розпакування збірок
+у пам'ять (на заміряній машині різниця становила ~0,05–0,1 с, тобто практично непомітно):
 
 ```cmd
 cd D:\AI\2
-dotnet publish Fb2MergerPro\Fb2MergerPro.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o .\publish
-```
-
-Результат: `publish\Fb2MergerPro.exe` (заміряно: 116 373 664 байт ≈ 111 МБ).
-
-**Варіант зі стисненням** — той самий self-contained single-file, але менший (~49 МБ замість 111 МБ).
-Функціональність не змінюється; холодний старт трохи повільніший (на заміряній машині різниця становила
-~0,05–0,1 с, тобто практично непомітно):
-
-```cmd
 dotnet publish Fb2MergerPro\Fb2MergerPro.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o .\publish
 ```
+
+Результат: `publish\Fb2MergerPro.exe`.
+
+**Варіант без стиснення** — прибрати `-p:EnableCompressionInSingleFile=true` із команди вище:
+exe буде ~111 МБ, зате старт на мізерно швидший (збірки не розпаковуються).
 
 ### Framework-dependent
 
