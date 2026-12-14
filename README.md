@@ -6,8 +6,8 @@
 
 A Windows desktop app (WinForms, .NET 10) that merges a whole FB2 book series into a
 single volume (omnibus): books keep their order, footnotes and images are preserved,
-authors and genres are deduplicated, and the volume title is derived automatically
-(e.g. “Chaos Chronicles - complete”). The combined book starts right with the first
+authors and genres are deduplicated, and the volume title is derived automatically.
+The combined book starts right with the first
 book — no contents preamble. The interface is available in 6 languages and can be
 switched instantly.
 
@@ -75,8 +75,8 @@ is available in [MIT-UK.md](MIT-UK.md).
 
 Настільна програма для Windows (WinForms, .NET 10), що об'єднує цілий цикл книг FB2
 в один том: книги зберігають порядок, виноски та зображення не губляться, автори
-й жанри дедуплікуються, а назва тому підставляється автоматично (наприклад,
-«Проводник Хаоса - повний»). Об'єднана книга починається одразу з першої книги —
+й жанри дедуплікуються, а назва тому підставляється автоматично.
+Об'єднана книга починається одразу з першої книги —
 жодного тексту про зміст тому. Інтерфейс доступний шістьма мовами та перемикається
 миттєво.
 
