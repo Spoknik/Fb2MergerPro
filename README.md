@@ -64,7 +64,8 @@ instruction with Visual Studio steps.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) — official English text. An unofficial Ukrainian translation
+is available in [MIT-UK.md](MIT-UK.md).
 
 ---
 
@@ -130,4 +131,5 @@ dotnet test Fb2MergerPro.sln
 
 ## Ліцензія
 
-[MIT](LICENSE)
+[MIT](LICENSE) — офіційний англійський текст. Неофіційний український
+переклад — у файлі [MIT-UK.md](MIT-UK.md).
