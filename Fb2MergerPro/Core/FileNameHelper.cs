@@ -43,7 +43,7 @@ namespace Fb2MergerPro
 
             cleaned = cleaned.TrimEnd('.', ' ');
             if (string.IsNullOrWhiteSpace(cleaned))
-                cleaned = "Об'єднаний_цикл";
+                cleaned = AppStrings.Get("FallbackTitle");
 
             if (cleaned.Length > Fb2Constants.MaxSafeFileNameLength)
                 cleaned = cleaned.Substring(0, Fb2Constants.MaxSafeFileNameLength).TrimEnd('.', ' ');
@@ -71,13 +71,15 @@ namespace Fb2MergerPro
             int attempt = 1;
             while (inputSet.Contains(candidatePath))
             {
-                string suffix = attempt == 1 ? "_Повний_Том" : $"_Повний_Том_{attempt}";
+                string suffix = attempt == 1
+                    ? AppStrings.Get("CompleteVolumeSuffix")
+                    : AppStrings.Get("CompleteVolumeSuffix") + "_" + attempt;
                 candidatePath = NormalizePath(Path.Combine(normalizedDir, baseName + suffix + ".fb2"));
                 attempt++;
             }
 
             if (candidatePath.Length >= Fb2Constants.MaxWindowsPathLength)
-                throw new PathTooLongException("Шлях до вихідного файлу занадто довгий. Виберіть папку ближче до кореня диска або скоротіть назву циклу.");
+                throw new PathTooLongException(AppStrings.Get("PathTooLong"));
 
             return candidatePath;
         }

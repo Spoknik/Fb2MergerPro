@@ -33,13 +33,13 @@ namespace Fb2MergerPro
         {
             XElement? root = doc.Root;
             if (root == null || root.Name != Fb2Constants.Fb + "FictionBook")
-                throw new InvalidDataException("Внутрішня помилка валідації: втрачено кореневий елемент <FictionBook>.");
+                throw new InvalidDataException(AppStrings.Get("ValidatorBadRoot"));
 
             if (root.Element(Fb2Constants.Fb + "description") == null)
-                throw new InvalidDataException("Внутрішня помилка валідації: відсутній блок <description>.");
+                throw new InvalidDataException(AppStrings.Get("ValidatorNoDescription"));
 
             if (root.Element(Fb2Constants.Fb + "body") == null)
-                throw new InvalidDataException("Внутрішня помилка валідації: відсутній основний блок <body>.");
+                throw new InvalidDataException(AppStrings.Get("ValidatorNoBody"));
 
             var report = new ValidationReport();
 
@@ -59,10 +59,11 @@ namespace Fb2MergerPro
             if (duplicateIds.Count > 0)
             {
                 string listed = string.Join(", ", duplicateIds.Take(10));
-                string suffix = duplicateIds.Count > 10 ? $" та ще {duplicateIds.Count - 10}" : "";
+                string suffix = duplicateIds.Count > 10
+                    ? AppStrings.Get("ValidatorMoreSuffix", duplicateIds.Count - 10)
+                    : string.Empty;
                 throw new InvalidDataException(
-                    $"В об'єднаному документі знайдено дублікати внутрішніх id: {listed}{suffix}. " +
-                    "Склеювання перервано, щоб не зіпсувати посилання на виноски та зображення.");
+                    AppStrings.Get("ValidatorDupIds", listed, suffix));
             }
 
             var binaryIds = root.Elements(Fb2Constants.Fb + "binary")

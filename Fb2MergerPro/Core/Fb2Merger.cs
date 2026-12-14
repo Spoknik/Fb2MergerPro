@@ -213,17 +213,18 @@ namespace Fb2MergerPro
                 return string.Empty;
 
             string title = Regex.Replace(firstBookTitle.Trim(),
-                @"\.\s*(Книга|Book|Кн\.?)\s*\d+.*$", string.Empty, RegexOptions.IgnoreCase);
+                @"\.\s*(Книга|Book|Buch|Livre|Libro|Кн\.?)\s*\d+.*$", string.Empty, RegexOptions.IgnoreCase);
             title = Regex.Replace(title, @"\s*\(СИ\)\s*$", string.Empty, RegexOptions.IgnoreCase)
                          .Trim().TrimEnd('.', ' ').Trim();
 
             if (title.Length == 0)
                 return string.Empty;
 
-            if (title.EndsWith(" - повний", StringComparison.OrdinalIgnoreCase))
+            string completeSuffix = AppStrings.Get("CompleteSuffix");
+            if (title.EndsWith(completeSuffix, StringComparison.OrdinalIgnoreCase))
                 return title;
 
-            return title + " - повний";
+            return title + completeSuffix;
         }
 
         private static List<XElement> ExtractAuthors(XDocument doc)

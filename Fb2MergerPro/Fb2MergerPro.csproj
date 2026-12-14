@@ -6,10 +6,16 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Fb2MergerPro.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Той самий .ico, що і ApplicationIcon: вікно бере значок із цього ресурсу -->
+    <EmbeddedResource Include="Assets\app.ico" />
   </ItemGroup>
 
 </Project>

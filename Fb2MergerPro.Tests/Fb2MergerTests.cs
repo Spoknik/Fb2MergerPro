@@ -1,13 +1,18 @@
+using System.Globalization;
 using System.Text;
+using System.Threading;
 using System.Xml.Linq;
 
 namespace Fb2MergerPro.Tests;
 
+[Collection("CultureSerial")]
 public sealed class Fb2MergerTests : IDisposable
 {
     private static readonly XNamespace Fb = Fb2Constants.Fb;
 
     private readonly string _tempDir;
+    private readonly CultureInfo _prevCulture;
+    private readonly CultureInfo _prevUiCulture;
 
     static Fb2MergerTests()
     {
@@ -16,12 +21,20 @@ public sealed class Fb2MergerTests : IDisposable
 
     public Fb2MergerTests()
     {
+        _prevCulture = Thread.CurrentThread.CurrentCulture;
+        _prevUiCulture = Thread.CurrentThread.CurrentUICulture;
+        // Наявні асерти прив'язані до українських рядків — пінимо культуру uk на час тесту.
+        Thread.CurrentThread.CurrentCulture = CultureInfo.GetCultureInfo("uk-UA");
+        Thread.CurrentThread.CurrentUICulture = CultureInfo.GetCultureInfo("uk-UA");
+
         _tempDir = Path.Combine(Path.GetTempPath(), "Fb2MergerTests_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
     }
 
     public void Dispose()
     {
+        Thread.CurrentThread.CurrentCulture = _prevCulture;
+        Thread.CurrentThread.CurrentUICulture = _prevUiCulture;
         try { Directory.Delete(_tempDir, recursive: true); } catch { }
     }
 

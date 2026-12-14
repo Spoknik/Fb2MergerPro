@@ -23,9 +23,9 @@ namespace Fb2MergerPro
             string fileName = Path.GetFileName(path);
             FileInfo fi = new FileInfo(path);
             if (!fi.Exists)
-                throw new FileNotFoundException($"Файл не знайдено: {fileName}");
+                throw new FileNotFoundException(AppStrings.Get("CoreFileNotFound", fileName));
             if (fi.Length == 0)
-                throw new InvalidDataException($"Файл порожній (0 байтів): {fileName}");
+                throw new InvalidDataException(AppStrings.Get("CoreFileEmpty", fileName));
 
             Encoding detectedEncoding = DetectXmlEncoding(path);
 
@@ -53,7 +53,7 @@ namespace Fb2MergerPro
             }
             catch (XmlException ex)
             {
-                throw new XmlException($"Файл «{fileName}» має пошкоджену XML-розмітку: {ex.Message}", ex, ex.LineNumber, ex.LinePosition);
+                throw new XmlException(AppStrings.Get("CoreXmlDamaged", fileName, ex.Message), ex, ex.LineNumber, ex.LinePosition);
             }
 
             ValidateAndRepairBasicFb2Structure(doc, fileName);
@@ -96,7 +96,7 @@ namespace Fb2MergerPro
             XElement? root = doc.Root;
             if (root == null || root.Name.LocalName != "FictionBook")
             {
-                throw new InvalidDataException($"Файл «{fileName}» не є книгою FB2 (відсутній кореневий елемент <FictionBook>).");
+                throw new InvalidDataException(AppStrings.Get("CoreNotFb2", fileName));
             }
 
             if (root.Name.Namespace != Fb2Constants.Fb)
@@ -107,7 +107,7 @@ namespace Fb2MergerPro
             XElement? mainBody = root.Element(Fb2Constants.Fb + "body");
             if (mainBody == null || !mainBody.HasElements)
             {
-                throw new InvalidDataException($"У книзі «{fileName}» відсутній або порожній основний блок тексту <body>.");
+                throw new InvalidDataException(AppStrings.Get("CoreBodyMissing", fileName));
             }
 
             // Якщо в книзі відсутній <description> або <title-info>, реконструюємо базову шапку

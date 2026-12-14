@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -63,6 +64,15 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
         private readonly Button btnOpenFolder = new Button();
         private readonly Button btnMerge = new Button();
         private readonly Label lblStatus = new Label();
+        private readonly Label lblTitle = new Label();
+        private readonly Label lblList = new Label();
+        private readonly Label lblFolder = new Label();
+        private readonly Label lblLanguage = new Label();
+        private readonly ComboBox cmbLanguage = new ComboBox();
+
+        // Налаштування (мова інтерфейсу) та захист від циклу подій перемикача мови
+        private readonly AppSettings _settings;
+        private bool _applyingLanguage = false;
 
         // Список GDI-шрифтів для коректного звільнення пам'яті при закритті (Dispose Pattern)
         private readonly List<Font> _createdFonts = new List<Font>();
@@ -83,6 +93,10 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
         {
             InitializeComponent();
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
+            _settings = AppSettings.Load();
+            ApplyCulture(_settings.Language);
+
             SetupCustomUI();
 
             // Гарантоване звільнення створених GDI-шрифтів без конфлікту з Form1.Designer.cs
@@ -105,14 +119,98 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
             _createdFonts.Clear();
         }
 
+        /// <summary>Виставляє культуру поточного потоку (для всіх наступних звернень до AppStrings).</summary>
+        private static void ApplyCulture(string languageCode)
+        {
+            CultureInfo culture = CultureInfo.GetCultureInfo(languageCode);
+            System.Threading.Thread.CurrentThread.CurrentCulture = culture;
+            System.Threading.Thread.CurrentThread.CurrentUICulture = culture;
+        }
+
+        /// <summary>
+        /// Миттєво застосовує мову інтерфейсу без перезапуску: перепризначає тексти всіх контролів,
+        /// оновлює статус і зберігає вибір у налаштуваннях.
+        /// </summary>
+        private void ApplyLanguage(string languageCode)
+        {
+            _applyingLanguage = true;
+            try
+            {
+                ApplyCulture(languageCode);
+                _settings.Language = languageCode;
+
+                this.Text = AppStrings.Get("FormTitle");
+                lblTitle.Text = AppStrings.Get("LblTitle");
+                lblList.Text = AppStrings.Get("LblList");
+                lblFolder.Text = AppStrings.Get("LblFolder");
+                lblLanguage.Text = AppStrings.Get("LanguageLabel");
+                btnAddFiles.Text = AppStrings.Get("BtnAddFiles");
+                btnSortNatural.Text = AppStrings.Get("BtnSortNatural");
+                btnMoveUp.Text = AppStrings.Get("BtnMoveUp");
+                btnMoveDown.Text = AppStrings.Get("BtnMoveDown");
+                btnRemove.Text = AppStrings.Get("BtnRemove");
+                btnClear.Text = AppStrings.Get("BtnClear");
+                btnBrowseFolder.Text = AppStrings.Get("BtnBrowseFolder");
+                btnOpenFolder.Text = AppStrings.Get("BtnOpenFolder");
+                btnMerge.Text = AppStrings.Get("BtnMerge");
+
+                if (!_titleManuallyEdited)
+                {
+                    if (lstFiles.Items.Count > 0)
+                    {
+                        TryAutoFillTitle(((BookItem)lstFiles.Items[0]).FilePath);
+                    }
+                    else
+                    {
+                        SetAutoTitleText(AppStrings.Get("DefaultTitleText"));
+                    }
+                }
+
+                if (lstFiles.Items.Count > 0)
+                    UpdateStatus();
+                else
+                    lblStatus.Text = AppStrings.Get("StatusInitial");
+
+                _settings.Save();
+            }
+            finally
+            {
+                _applyingLanguage = false;
+            }
+        }
+
+        /// <summary>Програмно встановлює текст поля назви, не позначаючи його ручною правкою.</summary>
+        private void SetAutoTitleText(string text)
+        {
+            _settingAutoTitle = true;
+            try
+            {
+                txtBookTitle.Text = text;
+            }
+            finally
+            {
+                _settingAutoTitle = false;
+            }
+        }
+
         private void SetupCustomUI()
         {
-            this.Text = "FB2 Склеювач циклів (Pro)";
-            this.Size = new Size(720, 585);
+            this.Text = AppStrings.Get("FormTitle");
+            this.Size = new Size(720, 625);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.FormBorderStyle = FormBorderStyle.FixedSingle;
             this.MaximizeBox = false;
             this.AllowDrop = true;
+
+            // Тематичний значок вікна з вбудованого ресурсу (той самий .ico, що і в exe)
+            string? iconResource = typeof(Form1).Assembly.GetManifestResourceNames()
+                .FirstOrDefault(n => n.EndsWith("app.ico", StringComparison.OrdinalIgnoreCase));
+            if (iconResource != null)
+            {
+                using Stream? iconStream = typeof(Form1).Assembly.GetManifestResourceStream(iconResource);
+                if (iconStream != null)
+                    this.Icon = new Icon(iconStream);
+            }
 
             Font boldFont = CreateManagedFont("Segoe UI", 9.5f, FontStyle.Bold);
             Font regularFont = CreateManagedFont("Segoe UI", 10f);
@@ -120,17 +218,14 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
             Font statusFont = CreateManagedFont("Segoe UI", 9f);
             Font mergeBtnFont = CreateManagedFont("Segoe UI", 11f, FontStyle.Bold);
 
-            Label lblTitle = new Label
-            {
-                Text = "1. Назва об'єднаного тому (відображатиметься у FBReader та в назві файлу):",
-                Location = new Point(15, 15),
-                AutoSize = true,
-                Font = boldFont
-            };
+            lblTitle.Text = AppStrings.Get("LblTitle");
+            lblTitle.Location = new Point(15, 15);
+            lblTitle.AutoSize = true;
+            lblTitle.Font = boldFont;
 
             txtBookTitle.Location = new Point(15, 38);
             txtBookTitle.Width = 670;
-            txtBookTitle.Text = "Повне зібрання циклу";
+            txtBookTitle.Text = AppStrings.Get("DefaultTitleText");
             txtBookTitle.Font = regularFont;
             txtBookTitle.TextChanged += (s, e) =>
             {
@@ -138,13 +233,10 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
                     _titleManuallyEdited = true;
             };
 
-            Label lblList = new Label
-            {
-                Text = "2. Книги по порядку (перетягніть файли сюди або змінюйте порядок мишкою):",
-                Location = new Point(15, 72),
-                AutoSize = true,
-                Font = boldFont
-            };
+            lblList.Text = AppStrings.Get("LblList");
+            lblList.Location = new Point(15, 72);
+            lblList.AutoSize = true;
+            lblList.Font = boldFont;
 
             lstFiles.Location = new Point(15, 95);
             lstFiles.Size = new Size(515, 270);
@@ -152,20 +244,17 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
             lstFiles.HorizontalScrollbar = true;
             lstFiles.AllowDrop = true;
 
-            ConfigureButton(btnAddFiles, "➕ Додати файли", new Point(540, 95), new Size(145, 35));
-            ConfigureButton(btnSortNatural, "🔢 Сортувати (1..12)", new Point(540, 140), new Size(145, 35));
-            ConfigureButton(btnMoveUp, "▲ Підняти вище", new Point(540, 185), new Size(145, 35));
-            ConfigureButton(btnMoveDown, "▼ Опустити нижче", new Point(540, 230), new Size(145, 35));
-            ConfigureButton(btnRemove, "❌ Видалити книгу", new Point(540, 285), new Size(145, 35));
-            ConfigureButton(btnClear, "🗑 Очистити все", new Point(540, 330), new Size(145, 35));
+            ConfigureButton(btnAddFiles, AppStrings.Get("BtnAddFiles"), new Point(540, 95), new Size(145, 35));
+            ConfigureButton(btnSortNatural, AppStrings.Get("BtnSortNatural"), new Point(540, 140), new Size(145, 35));
+            ConfigureButton(btnMoveUp, AppStrings.Get("BtnMoveUp"), new Point(540, 185), new Size(145, 35));
+            ConfigureButton(btnMoveDown, AppStrings.Get("BtnMoveDown"), new Point(540, 230), new Size(145, 35));
+            ConfigureButton(btnRemove, AppStrings.Get("BtnRemove"), new Point(540, 285), new Size(145, 35));
+            ConfigureButton(btnClear, AppStrings.Get("BtnClear"), new Point(540, 330), new Size(145, 35));
 
-            Label lblFolder = new Label
-            {
-                Text = "3. Папка, куди збережеться готова склеєна книга:",
-                Location = new Point(15, 378),
-                AutoSize = true,
-                Font = boldFont
-            };
+            lblFolder.Text = AppStrings.Get("LblFolder");
+            lblFolder.Location = new Point(15, 378);
+            lblFolder.AutoSize = true;
+            lblFolder.Font = boldFont;
 
             txtOutputFolder.Location = new Point(15, 402);
             txtOutputFolder.Width = 425;
@@ -174,18 +263,41 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
             txtOutputFolder.Text = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
             txtOutputFolder.Font = smallFont;
 
-            ConfigureButton(btnBrowseFolder, "📁 Вибрати папку...", new Point(450, 400), new Size(135, 29));
-            ConfigureButton(btnOpenFolder, "Відкрити", new Point(595, 400), new Size(90, 29));
+            ConfigureButton(btnBrowseFolder, AppStrings.Get("BtnBrowseFolder"), new Point(450, 400), new Size(135, 29));
+            ConfigureButton(btnOpenFolder, AppStrings.Get("BtnOpenFolder"), new Point(595, 400), new Size(90, 29));
 
-            ConfigureButton(btnMerge, "📚 СКЛЕЇТИ КНИГИ В ОДИН ТОМ FB2", new Point(15, 445), new Size(670, 50));
+            ConfigureButton(btnMerge, AppStrings.Get("BtnMerge"), new Point(15, 445), new Size(670, 50));
             btnMerge.Font = mergeBtnFont;
             btnMerge.BackColor = Color.LightSteelBlue;
 
-            lblStatus.Text = "Перетягніть файли .fb2 або цілу папку з книгами у вікно програми.";
+            lblStatus.Text = AppStrings.Get("StatusInitial");
             lblStatus.Location = new Point(15, 505);
             lblStatus.AutoSize = true;
             lblStatus.Font = statusFont;
             lblStatus.ForeColor = Color.DarkSlateGray;
+
+            // Вибір мови інтерфейсу (випадаючий список із рідними назвами мов, знизу вікна)
+            lblLanguage.Text = AppStrings.Get("LanguageLabel");
+            lblLanguage.Location = new Point(15, 542);
+            lblLanguage.AutoSize = true;
+            lblLanguage.Font = statusFont;
+
+            cmbLanguage.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbLanguage.Location = new Point(110, 538);
+            cmbLanguage.Width = 200;
+            cmbLanguage.Font = smallFont;
+            cmbLanguage.Items.AddRange(new object[]
+            {
+                "Українська", "English", "Русский", "Deutsch", "Français", "Español"
+            });
+            int savedIndex = Array.IndexOf(AppStrings.SupportedLanguages, _settings.Language);
+            cmbLanguage.SelectedIndex = savedIndex >= 0 ? savedIndex : 0;
+            cmbLanguage.SelectedIndexChanged += (s, e) =>
+            {
+                if (_applyingLanguage || cmbLanguage.SelectedIndex < 0)
+                    return;
+                ApplyLanguage(AppStrings.SupportedLanguages[cmbLanguage.SelectedIndex]);
+            };
 
             // Прив'язка подій
             btnAddFiles.Click += BtnAddFiles_Click;
@@ -213,7 +325,7 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
                 lblTitle, txtBookTitle,
                 lblList, lstFiles, btnAddFiles, btnSortNatural, btnMoveUp, btnMoveDown, btnRemove, btnClear,
                 lblFolder, txtOutputFolder, btnBrowseFolder, btnOpenFolder,
-                btnMerge, lblStatus
+                btnMerge, lblStatus, lblLanguage, cmbLanguage
             });
         }
 
@@ -352,23 +464,23 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
                 }
                 catch (UnauthorizedAccessException ex)
                 {
-                    accessErrors.Add($"{rawPath} (Немає прав доступу: {ex.Message})");
+                    accessErrors.Add($"{rawPath} {AppStrings.Get("AccessDeniedSuffix", ex.Message)}");
                 }
                 catch (IOException ex)
                 {
-                    accessErrors.Add($"{rawPath} (Помилка читання диска: {ex.Message})");
+                    accessErrors.Add($"{rawPath} {AppStrings.Get("AccessIoSuffix", ex.Message)}");
                 }
                 catch (SecurityException ex)
                 {
-                    accessErrors.Add($"{rawPath} (Обмеження безпеки: {ex.Message})");
+                    accessErrors.Add($"{rawPath} {AppStrings.Get("AccessSecuritySuffix", ex.Message)}");
                 }
             }
 
             if (accessErrors.Count > 0)
             {
                 MessageBox.Show(
-                    "Деякі папки або файли пропущено:\n\n" + string.Join("\n", accessErrors.Take(10)),
-                    "Попередження файлової системи",
+                    AppStrings.Get("SkippedFilesBody", string.Join("\n", accessErrors.Take(10))),
+                    AppStrings.Get("SkippedFilesTitle"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
             }
@@ -420,15 +532,7 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
             if (derived.Length == 0)
                 return;
 
-            _settingAutoTitle = true;
-            try
-            {
-                txtBookTitle.Text = derived;
-            }
-            finally
-            {
-                _settingAutoTitle = false;
-            }
+            SetAutoTitleText(derived);
         }
 
         private void RefreshDuplicateNameIndicators()
@@ -456,9 +560,9 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
         {
             using OpenFileDialog ofd = new OpenFileDialog
             {
-                Filter = "Книги FB2 (*.fb2)|*.fb2|Усі файли (*.*)|*.*",
+                Filter = AppStrings.Get("OfdFilter"),
                 Multiselect = true,
-                Title = "Виберіть книги циклу"
+                Title = AppStrings.Get("OfdTitle")
             };
 
             if (ofd.ShowDialog() == DialogResult.OK)
@@ -484,7 +588,7 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
                 lstFiles.Items.Add(item);
             lstFiles.EndUpdate();
 
-            lblStatus.Text = "Список відсортовано за номерами книг (1 -> 2 -> ... -> 12).";
+            lblStatus.Text = AppStrings.Get("SortedStatus");
         }
 
         private void MoveSelectedItem(int direction)
@@ -517,7 +621,7 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
         {
             using FolderBrowserDialog fbd = new FolderBrowserDialog
             {
-                Description = "Виберіть папку, куди буде збережено склеєну книгу",
+                Description = AppStrings.Get("FolderBrowserDescription"),
                 InitialDirectory = Directory.Exists(txtOutputFolder.Text) ? txtOutputFolder.Text : ""
             };
 
@@ -541,7 +645,7 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
 
         private void UpdateStatus()
         {
-            lblStatus.Text = $"У списку книг: {lstFiles.Items.Count} шт. Перевірте їхню послідовність перед склеюванням.";
+            lblStatus.Text = AppStrings.Get("StatusBookCount", lstFiles.Items.Count);
         }
 
         private void SetUiBusyState(bool isBusy)
@@ -555,6 +659,7 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
             btnRemove.Enabled = !isBusy;
             btnClear.Enabled = !isBusy;
             btnBrowseFolder.Enabled = !isBusy;
+            cmbLanguage.Enabled = !isBusy;
             lstFiles.Enabled = !isBusy;
             this.AllowDrop = !isBusy;
         }
@@ -565,14 +670,14 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
         {
             if (lstFiles.Items.Count < 2)
             {
-                MessageBox.Show("Додайте щонайменше 2 книги у список!", "Увага", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(AppStrings.Get("NeedAtLeast2Books"), AppStrings.Get("AttentionTitle"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             string outputDir = txtOutputFolder.Text.Trim();
             if (!Directory.Exists(outputDir))
             {
-                MessageBox.Show("Вказана папка для збереження не існує. Виберіть коректну папку.", "Помилка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(AppStrings.Get("OutputFolderMissing"), AppStrings.Get("ErrorTitle"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -595,7 +700,7 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
             }
 
             if (rawTitle.Length == 0)
-                rawTitle = "Об'єднаний_цикл";
+                rawTitle = AppStrings.Get("FallbackTitle");
 
             string outputFilePath;
             try
@@ -604,20 +709,20 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
             }
             catch (PathTooLongException ex)
             {
-                MessageBox.Show(ex.Message, "Занадто довгий шлях", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(ex.Message, AppStrings.Get("PathTooLongTitle"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Неможливо сформувати ім'я файлу:\n{ex.Message}", "Помилка імені", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(AppStrings.Get("FileNameErrorBody", ex.Message), AppStrings.Get("FileNameErrorTitle"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
             if (File.Exists(outputFilePath))
             {
                 var ask = MessageBox.Show(
-                    $"Файл «{Path.GetFileName(outputFilePath)}» вже існує в обраній папці.\nПерезаписати його?",
-                    "Підтвердження перезапису",
+                    AppStrings.Get("OverwriteQuestion", Path.GetFileName(outputFilePath)),
+                    AppStrings.Get("OverwriteTitle"),
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Question);
 
@@ -627,23 +732,23 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
             try
             {
                 SetUiBusyState(true);
-                lblStatus.Text = "Виконується перевірка структури, склеювання книг та валідація... Зачекайте.";
+                lblStatus.Text = AppStrings.Get("StatusMerging");
 
                 ValidationReport report = await Task.Run(() => Fb2Merger.MergeAndSaveAtomically(snapshotFiles, outputFilePath, rawTitle));
 
-                lblStatus.Text = $"Готово! Файл успішно збережено: {outputFilePath}";
-                string successMessage = $"Книги успішно об'єднано в один том!\n\nФайл: {outputFilePath}";
+                lblStatus.Text = AppStrings.Get("StatusDone", outputFilePath);
+                string successMessage = AppStrings.Get("SuccessBase", outputFilePath);
                 if (report.RemovedBrokenImageHrefs.Count > 0)
                 {
                     string brokenList = string.Join(", ", report.RemovedBrokenImageHrefs);
-                    successMessage += $"\n\nУвага: видалено биті посилання на зображення (відсутній відповідний <binary>): {brokenList}";
-                    lblStatus.Text += $" Увага: видалено биті зображення: {brokenList}";
+                    successMessage += AppStrings.Get("BrokenImagesAppend", brokenList);
+                    lblStatus.Text += AppStrings.Get("BrokenImagesStatusAppend", brokenList);
                 }
-                successMessage += "\n\nВідкрити папку з готовою книгою?";
+                successMessage += AppStrings.Get("SuccessOpenFolderQuestion");
 
                 var openAsk = MessageBox.Show(
                     successMessage,
-                    "Успішно склеєно",
+                    AppStrings.Get("SuccessTitle"),
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Information);
 
@@ -655,46 +760,46 @@ namespace Fb2MergerPro // Якщо ваш проєкт має іншу назв�
             // Специфічні блоки перехоплення винятків (Пункт 3)
             catch (XmlException xmlEx)
             {
-                lblStatus.Text = "Помилка XML-розмітки в одній із книг.";
+                lblStatus.Text = AppStrings.Get("XmlStatus");
                 MessageBox.Show(
-                    $"Помилка синтаксису XML у вхідному файлі (рядок {xmlEx.LineNumber}, позиція {xmlEx.LinePosition}):\n\n{xmlEx.Message}",
-                    "Пошкоджений XML у книзі FB2",
+                    AppStrings.Get("XmlBody", xmlEx.LineNumber, xmlEx.LinePosition, xmlEx.Message),
+                    AppStrings.Get("XmlTitle"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
             catch (InvalidDataException dataEx)
             {
-                lblStatus.Text = "Помилка структури FB2.";
+                lblStatus.Text = AppStrings.Get("DataStatus");
                 MessageBox.Show(
-                    $"Невідповідність стандарту FB2:\n\n{dataEx.Message}",
-                    "Некоректна структура книги",
+                    AppStrings.Get("DataBody", dataEx.Message),
+                    AppStrings.Get("DataTitle"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
             catch (UnauthorizedAccessException authEx)
             {
-                lblStatus.Text = "Відмовлено в доступі до файлу або папки.";
+                lblStatus.Text = AppStrings.Get("AccessStatus");
                 MessageBox.Show(
-                    $"Недостатньо прав доступу для читання або запису файлу.\nВиберіть іншу папку (наприклад, Робочий стіл або Документи).\n\nДеталі: {authEx.Message}",
-                    "Помилка прав доступу",
+                    AppStrings.Get("AccessBody", authEx.Message),
+                    AppStrings.Get("AccessTitle"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
             catch (IOException ioEx)
             {
-                lblStatus.Text = "Помилка файлової системи або недостатньо місця на диску.";
+                lblStatus.Text = AppStrings.Get("IoStatus");
                 MessageBox.Show(
-                    $"Помилка читання/запису диска (перевірте вільне місце та чи не відкритий файл в іншій програмі):\n\n{ioEx.Message}",
-                    "Помилка введення-виведення (IO)",
+                    AppStrings.Get("IoBody", ioEx.Message),
+                    AppStrings.Get("IoTitle"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
             catch (Exception ex)
             {
-                lblStatus.Text = "Непередбачена помилка.";
+                lblStatus.Text = AppStrings.Get("GenericStatus");
                 MessageBox.Show(
-                    $"Сталася непередбачена помилка:\n\n{ex.Message}",
-                    "Помилка",
+                    AppStrings.Get("GenericBody", ex.Message),
+                    AppStrings.Get("ErrorTitle"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }

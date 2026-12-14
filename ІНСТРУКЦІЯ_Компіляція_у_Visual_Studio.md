@@ -10,7 +10,7 @@
 6. [Створення виконуваного файлу (.exe)](#створення-виконуваного-файлу-exe)
 7. [Ручна перевірка](#ручна-перевірка)
 8. [Типові помилки](#типові-помилки)
-9. [Майбутня локалізація інтерфейсу](#майбутня-локалізація-інтерфейсу)
+9. [Мови інтерфейсу](#мови-інтерфейсу)
 
 ---
 
@@ -129,11 +129,20 @@ cd D:\AI\2
 dotnet publish Fb2MergerPro\Fb2MergerPro.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o .\publish
 ```
 
-Результат: `publish\Fb2MergerPro.exe`.
+Результат: `publish\Fb2MergerPro.exe` (заміряно: 116 373 664 байт ≈ 111 МБ).
+
+**Варіант зі стисненням** — той самий self-contained single-file, але менший (~49 МБ замість 111 МБ).
+Функціональність не змінюється; холодний старт трохи повільніший (на заміряній машині різниця становила
+~0,05–0,1 с, тобто практично непомітно):
+
+```cmd
+dotnet publish Fb2MergerPro\Fb2MergerPro.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o .\publish
+```
 
 ### Framework-dependent
 
-Маленький .exe (~200 КБ), але на комп'ютері користувача потрібен **.NET 10 Desktop Runtime**:
+Маленький .exe (заміряно: 428 735 байт ≈ 0,4 МБ), але на комп'ютері користувача потрібен **.NET 10 Desktop Runtime** —
+без нього програма не запуститься:
 
 ```cmd
 dotnet publish Fb2MergerPro\Fb2MergerPro.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o .\publish
@@ -158,6 +167,8 @@ Target runtime `win-x64`, Deployment mode **Self-contained**, **Produce single f
    виноски й зображення на місці.
 5. Перевірити кодування: `test_data\book1.fb2` (UTF-8) та `test_data\book3_win1251.fb2` (Windows-1251)
    обидві читаються коректно.
+6. Перемкнути мову випадаючим списком унизу вікна (українська/English/Русский/Deutsch/Français/Español):
+   інтерфейс має змінитися одразу, без перезапуску, а вибір — зберегтися після перезапуску програми.
 
 ---
 
@@ -184,13 +195,22 @@ Target runtime `win-x64`, Deployment mode **Self-contained**, **Produce single f
 
 ---
 
-## 🌍 Майбутня локалізація інтерфейсу
+## 🌍 Мови інтерфейсу
 
-Зараз усі рядки інтерфейсу українською, захардкожені у `Form1.cs`. Наступний запланований крок —
-перемикач мови інтерфейсу: українська, англійська, російська, німецька, французька, іспанська.
-Це потребує лише винесення рядків у ресурси `.resx` (для кожної мови окремий файл) —
-логіка злиття FB2 мови не чіпає. Зауважте: суфікс назви тому « - повний» при локалізації
-стане також перекладним.
+Мова перемикається випадаючим списком унизу головного вікна: **українська, англійська, російська,
+німецька, французька, іспанська**. Застосовується миттєво, без перезапуску. Вибір зберігається у файлі
+`%LocalAppData%\Fb2MergerPro\settings.json`; при першому запуску береться мова системи (якщо вона
+серед шести), інакше — українська.
+
+Технічно: усі рядки живуть у словнику `Fb2MergerPro\Core\AppStrings.cs` (ключ → 6 мов),
+поточна мова визначається культурою потоку. Локалізуються також повідомлення про помилки Core
+і згенеровані рядки: суфікс назви тому (« - повний» / « - complete» / « - vollständig» тощо),
+запасна назва та суфікс імені файлу. Тест повноти словника — у `Fb2MergerPro.Tests\LocalizationTests.cs`:
+якщо додаєте новий ключ, його треба заповнити всіма шістьма мовами, інакше тест впаде.
+
+Значок програми («три книги → одна») генерується скриптом `Fb2MergerPro\Assets\generate_icon.py`
+(потрібен Python із Pillow, наприклад `C:\Python314\python.exe`): він створює `Assets\app-icon.png`
+і мультирозмірний `Assets\app.ico`, вбудовані у exe та форму через `Fb2MergerPro.csproj`.
 
 ---
 
