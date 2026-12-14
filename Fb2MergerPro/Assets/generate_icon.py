@@ -2,7 +2,7 @@
 """Генерація значка Fb2MergerPro: три маленькі книги зливаються в одну велику.
 
 Запуск (потрібен Pillow):
-    C:\\Python314\\python.exe generate_icon.py
+    python generate_icon.py
 
 Результат поряд зі скриптом:
     app-icon.png - майстер-версія 1024x1024

@@ -36,7 +36,7 @@
 ## 📁 Структура проєкту
 
 ```
-D:\AI\2\
+<корінь репозиторію>\
 ├── Fb2MergerPro.sln              рішення Visual Studio
 ├── Fb2MergerPro\                 головний проєкт (Windows Forms, .NET 10)
 │   ├── Form1.cs                  головне вікно (інтерфейс)
@@ -50,7 +50,8 @@ D:\AI\2\
 │       └── Fb2Merger.cs          злиття, метадані, автоназва «… - повний»
 ├── Fb2MergerPro.Tests\           автоматичні тести (xUnit)
 ├── test_data\                    мініатюрні тестові книги (UTF-8 та Windows-1251)
-└── Хаос [Понарошку]\             реальні книги циклу (НЕ в Git, не змінювати оригінали!)
+└── Хаос [Понарошку]\             реальні книги циклу (локальна робоча папка користувача,
+                                  у Git-клоні відсутня; НЕ в Git, не змінювати оригінали!)
 ```
 
 > ⚠️ Папка `Хаос [Понарошку]` — робочі книги користувача. Її файли не редагуються;
@@ -88,8 +89,9 @@ dotnet --list-sdks
 
 ### Варіант 2: командний рядок
 
+Команди нижче виконуються з кореня репозиторію:
+
 ```cmd
-cd D:\AI\2
 dotnet build Fb2MergerPro.sln -c Release
 ```
 
@@ -98,7 +100,6 @@ dotnet build Fb2MergerPro.sln -c Release
 ## 🧪 Тести
 
 ```cmd
-cd D:\AI\2
 dotnet test Fb2MergerPro.sln
 ```
 
@@ -128,7 +129,6 @@ dotnet test Fb2MergerPro.sln --filter Merge_ChaosCycle_WhenEnabled
 у пам'ять (на заміряній машині різниця становила ~0,05–0,1 с, тобто практично непомітно):
 
 ```cmd
-cd D:\AI\2
 dotnet publish Fb2MergerPro\Fb2MergerPro.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o .\publish
 ```
 
@@ -207,7 +207,8 @@ Target runtime `win-x64`, Deployment mode **Self-contained**, **Produce single f
 якщо додаєте новий ключ, його треба заповнити всіма шістьма мовами, інакше тест впаде.
 
 Значок програми («три книги → одна») генерується скриптом `Fb2MergerPro\Assets\generate_icon.py`
-(потрібен Python із Pillow, наприклад `C:\Python314\python.exe`): він створює `Assets\app-icon.png`
+(потрібен Python із Pillow — `pip install Pillow`; запуск: `python Fb2MergerPro\Assets\generate_icon.py`):
+він створює `Assets\app-icon.png`
 і мультирозмірний `Assets\app.ico`, вбудовані у exe та форму через `Fb2MergerPro.csproj`.
 
 ---
